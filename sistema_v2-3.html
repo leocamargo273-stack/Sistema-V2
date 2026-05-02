@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Vida v2 — Mapa Real</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0b0c0e; --surface:#111214; --card:#16181c; --border:#22252b; --border2:#2d3138;
+  --text:#e8e6e1; --mid:#7a7d85; --dim:#3d4048;
+  --t1:#e05c1a; --t1d:rgba(224,92,26,0.12); --t2:#3a9e6f; --t2d:rgba(58,158,111,0.12);
+  --t3:#4a7fc1; --t3d:rgba(74,127,193,0.12);
+  --gym:#c94040; --estudio:#4a7fc1; --ligero:#3a9e6f; --habito:#c4982a; --descanso:#4a4e58; --trabajo:#5a5e6a;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;line-height:1.6;min-height:100vh}
+header{padding:52px 56px 44px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr auto;gap:40px;align-items:end}
+.h-eyebrow{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);margin-bottom:16px}
+h1{font-family:'DM Serif Display',serif;font-size:clamp(42px,6vw,78px);font-weight:400;line-height:.95;letter-spacing:-1.5px}
+h1 em{font-style:italic;color:var(--t2)}
+.h-sub{margin-top:18px;font-size:13px;color:var(--mid);max-width:500px;line-height:1.7;font-weight:300}
+.h-badges{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.h-badge{display:flex;align-items:center;gap:10px;font-family:'DM Mono',monospace;font-size:10px;color:var(--mid);padding:6px 12px;border:1px solid var(--border);border-radius:20px;background:var(--surface)}
+.h-dot{width:7px;height:7px;border-radius:50%}
+.tabs{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);display:flex;padding:0 56px;overflow-x:auto}
+.tab{padding:16px 20px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s;white-space:nowrap}
+.tab:hover{color:var(--mid)}
+.tab.active{color:var(--text);border-bottom-color:var(--t2)}
+.content{padding:48px 56px;max-width:1320px}
+.panel{display:none;animation:fi .25s ease}
+.panel.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.slabel{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:3.5px;text-transform:uppercase;color:var(--dim);margin-bottom:22px;display:flex;align-items:center;gap:14px}
+.slabel::after{content:'';flex:1;height:1px;background:var(--border)}
+/* EMAP */
+.emap{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-radius:14px;overflow:hidden;margin-bottom:44px;border:1px solid var(--border)}
+.emap-col{background:var(--card)}
+.emap-hdr{padding:20px 22px 16px;border-bottom:1px solid var(--border)}
+.emap-turno{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.emap-name{font-family:'DM Serif Display',serif;font-size:21px;line-height:1.1}
+.emap-tag{display:inline-block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:3px;margin-top:8px}
+.emap-days{padding:14px 22px}
+.emap-day{display:grid;grid-template-columns:68px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.emap-day:last-child{border-bottom:none}
+.emap-dn{font-family:'DM Mono',monospace;font-size:10px;color:var(--mid)}
+.emap-dt{font-size:11px;color:var(--text);opacity:.75}
+.ebar{display:flex;gap:3px}
+.eb{width:6px;height:14px;border-radius:2px;background:var(--border2)}
+.eb.on{background:currentColor}
+/* TGRID */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:44px}
+/* DCARD */
+.dcard{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.dcard-hdr{padding:18px 22px 14px;border-bottom:1px solid var(--border)}
+.dbadge{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px;border-radius:3px;margin-bottom:8px;display:inline-block;color:#fff}
+.dtitle{font-family:'DM Serif Display',serif;font-size:20px;line-height:1.1}
+.dtime{font-family:'DM Mono',monospace;font-size:10px;color:var(--mid);margin-top:4px}
+.dinsight{font-size:11px;color:var(--mid);font-style:italic;background:var(--surface);border-left:2px solid var(--border2);padding:8px 10px;border-radius:0 4px 4px 0;margin-top:10px;line-height:1.6}
+.dinsight.crit{border-left-color:#c94040;color:#e08080}
+/* TL */
+.tl{padding:18px 22px}
+.tl-row{display:grid;grid-template-columns:62px 10px 1fr;gap:0 12px;padding:8px 0}
+.tl-time{font-family:'DM Mono',monospace;font-size:9px;color:var(--mid);padding-top:3px;text-align:right}
+.tl-line{display:flex;flex-direction:column;align-items:center}
+.tl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;z-index:1}
+.tl-conn{flex:1;width:1px;background:var(--border);margin-top:2px}
+.tl-row:last-child .tl-conn{display:none}
+.tl-cat{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}
+.tl-name{font-size:12px;font-weight:500;color:var(--text);line-height:1.3}
+.tl-sub{font-size:10px;color:var(--mid);margin-top:2px;line-height:1.5}
+/* ALERT */
+.alert{border-radius:10px;padding:20px 24px;margin-bottom:32px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
+.alert.warn{background:rgba(201,64,64,.08);border:1px solid rgba(201,64,64,.25)}
+.alert.info{background:rgba(58,158,111,.08);border:1px solid rgba(58,158,111,.2)}
+.alert.amber{background:rgba(196,152,42,.08);border:1px solid rgba(196,152,42,.2)}
+.alert-icon{font-size:20px;margin-top:1px}
+.alert-title{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.alert.warn .alert-title{color:#c94040}
+.alert.info .alert-title{color:var(--t2)}
+.alert.amber .alert-title{color:var(--habito)}
+.alert-body{font-size:12px;color:var(--mid);line-height:1.7}
+/* PROTOCOLO */
+.proto{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--t3);border-radius:0 0 12px 12px;overflow:hidden;margin-bottom:44px}
+.proto-hdr{padding:22px 28px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.proto-title{font-family:'DM Serif Display',serif;font-size:22px}
+.proto-tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:4px 10px;border-radius:3px;background:var(--t3d);color:var(--t3);border:1px solid rgba(74,127,193,.3)}
+.proto-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border)}
+.pstep{background:var(--card);padding:22px 20px}
+.pstep-num{font-family:'DM Serif Display',serif;font-size:36px;line-height:1;margin-bottom:10px;opacity:.2}
+.pstep-time{font-family:'DM Mono',monospace;font-size:9px;color:var(--t3);margin-bottom:8px;letter-spacing:1px}
+.pstep-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px}
+.pstep-body{font-size:11px;color:var(--mid);line-height:1.6}
+/* GYM */
+.gmatrix{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:44px}
+.gcard{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.gcard-hdr{padding:18px 22px 14px;border-bottom:1px solid var(--border)}
+.gcard-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.gcard-title{font-family:'DM Serif Display',serif;font-size:18px}
+.gcard-when{font-size:11px;color:var(--mid);margin-top:4px}
+.gcard-body{padding:16px 22px}
+.gday{margin-bottom:14px}
+.gday:last-child{margin-bottom:0}
+.gday-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mid);margin-bottom:6px}
+.gday-item{font-size:11px;color:var(--text);opacity:.75;display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.gday-item::before{content:'';width:3px;height:3px;border-radius:50%;background:var(--mid);flex-shrink:0}
+.gcard-rule{margin-top:14px;padding:10px 12px;background:var(--surface);border-radius:6px;font-size:11px;color:var(--mid);font-style:italic;line-height:1.6;border-left:2px solid var(--border2)}
+/* PROGRESS STRIP */
+.pstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:44px}
+.pcell{background:var(--card);padding:22px 20px}
+.pcell-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t2);margin-bottom:8px}
+.pcell-val{font-family:'DM Serif Display',serif;font-size:28px;color:var(--text)}
+.pcell-sub{font-size:11px;color:var(--mid);margin-top:4px}
+/* ESENCIALES */
+.egrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:44px}
+.ecard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px}
+.ecard-icon{font-size:22px;margin-bottom:12px;display:block}
+.ecard-title{font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:8px;line-height:1.2}
+.ecard-body{font-size:11px;color:var(--mid);line-height:1.7}
+.ecard-when{margin-top:12px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--habito)}
+/* REGLA */
+.regla{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:36px 40px;display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;margin-bottom:44px}
+.regla-text{font-family:'DM Serif Display',serif;font-size:clamp(18px,2.5vw,28px);font-style:italic;line-height:1.4}
+.regla-author{font-family:'DM Mono',monospace;font-size:10px;color:var(--mid);letter-spacing:2px;text-transform:uppercase;margin-top:12px}
+.regla-stat{text-align:center;padding:20px 28px;border:1px solid var(--border);border-radius:10px;min-width:110px}
+.regla-stat-num{font-family:'DM Serif Display',serif;font-size:50px;line-height:1}
+.regla-stat-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--mid);margin-top:6px}
+/* helpers */
+.c-t1{color:var(--t1)} .c-t2{color:var(--t2)} .c-t3{color:var(--t3)}
+.c-gym{color:var(--gym)} .c-est{color:var(--estudio)} .c-lig{color:var(--ligero)}
+.c-hab{color:var(--habito)} .c-des{color:var(--descanso)} .c-tra{color:var(--trabajo)}
+/* responsive */
+@media(max-width:900px){
+  header{grid-template-columns:1fr;padding:32px 24px}
+  .h-badges{align-items:flex-start}
+  .tabs{padding:0 24px}
+  .content{padding:32px 24px}
+  .emap{grid-template-columns:1fr}
+  .tgrid{grid-template-columns:1fr}
+  .proto-steps{grid-template-columns:1fr 1fr}
+  .gmatrix{grid-template-columns:1fr}
+  .egrid{grid-template-columns:1fr 1fr}
+  .regla{grid-template-columns:1fr}
+  .pstrip{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){.egrid{grid-template-columns:1fr}.proto-steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="h-eyebrow">Sistema de vida v2 · Mapa real · 7mo cuatrimestre</div>
+    <h1>Tres turnos,<br><em>una dirección.</em></h1>
+    <p class="h-sub">Cada quincena tiene su propia lógica de energía. Este sistema no te pide que seas la misma persona en los tres turnos — te pide que seas inteligente en cada uno.</p>
+  </div>
+  <div class="h-badges">
+    <div class="h-badge"><div class="h-dot" style="background:var(--t1)"></div>T1 · Madrugador · Semana de administración</div>
+    <div class="h-badge"><div class="h-dot" style="background:var(--t2)"></div>T2 · Tarde · Semanas fuertes</div>
+    <div class="h-badge"><div class="h-dot" style="background:var(--t3)"></div>T3 · Nocturno · Modo supervivencia inteligente</div>
+    <div class="h-badge"><div class="h-dot" style="background:#8a6a2a"></div>SAB · Clases 8am–5pm · Ancla inamovible</div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" onclick="show('mapa')">📊 Mapa de energía</button>
+  <button class="tab" onclick="show('t1')">🌅 Turno 1</button>
+  <button class="tab" onclick="show('t2')">☀️ Turno 2</button>
+  <button class="tab" onclick="show('t3')">🌙 Turno 3</button>
+  <button class="tab" onclick="show('gym')">💪 Gym</button>
+  <button class="tab" onclick="show('esenciales')">🧠 Esenciales</button>
+</nav>
+
+<div class="content">
+
+<!-- MAPA -->
+<div class="panel active" id="panel-mapa">
+  <div class="slabel">Mapa comparativo de energía por turno</div>
+  <div class="emap">
+
+    <div class="emap-col">
+      <div class="emap-hdr" style="border-top:3px solid var(--t1)">
+        <div class="emap-turno c-t1">Turno 1 · Madrugador</div>
+        <div class="emap-name">Semana de<br>administración</div>
+        <span class="emap-tag" style="background:var(--t1d);color:var(--t1)">Despertás ~4am</span>
+      </div>
+      <div class="emap-days">
+        <div class="emap-day"><div class="emap-dn">Lunes</div><div class="emap-dt">Mayor energía — mejor día</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Martes</div><div class="emap-dt">Energía buena — segundo mejor</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Miércoles</div><div class="emap-dt">Doble turno — día sacrificado</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Jueves</div><div class="emap-dt">Recuperación — solo mínimos</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Viernes</div><div class="emap-dt">Transición — ligero funcional</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Sábado</div><div class="emap-dt">Clases — recuperado del viernes</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Domingo</div><div class="emap-dt">Reset total — arrancás bien el lunes</div><div class="ebar c-t1"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div></div></div>
+      </div>
+    </div>
+
+    <div class="emap-col">
+      <div class="emap-hdr" style="border-top:3px solid var(--t2)">
+        <div class="emap-turno c-t2">Turno 2 · Tarde</div>
+        <div class="emap-name">Semanas<br>fuertes</div>
+        <span class="emap-tag" style="background:var(--t2d);color:var(--t2)">Mañana libre · 7am</span>
+      </div>
+      <div class="emap-days">
+        <div class="emap-day"><div class="emap-dn">Lunes</div><div class="emap-dt">Mañana libre 7am — gym + estudio</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Martes</div><div class="emap-dt">Mañana completa — segundo día fuerte</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Miércoles</div><div class="emap-dt">Doble turno — golpe menor que T1</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Jueves</div><div class="emap-dt">Despertás 9am · funcional desde 10am</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Viernes</div><div class="emap-dt">Vuelta a 7am — sábado bien cubierto</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Sábado</div><div class="emap-dt">Clases — llegás en buenas condiciones</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Domingo</div><div class="emap-dt">Reset + set-up semanal</div><div class="ebar c-t2"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div></div></div>
+      </div>
+    </div>
+
+    <div class="emap-col">
+      <div class="emap-hdr" style="border-top:3px solid var(--t3)">
+        <div class="emap-turno c-t3">Turno 3 · Nocturno</div>
+        <div class="emap-name">Modo supervivencia<br>inteligente</div>
+        <span class="emap-tag" style="background:var(--t3d);color:var(--t3)">Vie noche → Sáb clases</span>
+      </div>
+      <div class="emap-days">
+        <div class="emap-day"><div class="emap-dn">Lunes</div><div class="emap-dt">Post-nocturno — dormir es prioridad</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Martes</div><div class="emap-dt">Recuperación — ligero por la tarde</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Miércoles</div><div class="emap-dt">Doble turno nocturno</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Jueves</div><div class="emap-dt">Recuperación post-doble — mínimos</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Viernes</div><div class="emap-dt">Turno nocturno — la noche más crítica</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Sábado</div><div class="emap-dt">Clases post-desvelo — protocolo especial</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb on"></div><div class="eb"></div><div class="eb"></div><div class="eb"></div></div></div>
+        <div class="emap-day"><div class="emap-dn">Domingo</div><div class="emap-dt">Recuperación profunda — sin presión</div><div class="ebar c-t3"><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div><div class="eb on"></div></div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="slabel">Principio central</div>
+  <div class="regla">
+    <div>
+      <div class="regla-text">"No sos la misma persona en los tres turnos — y está bien. La disciplina no es hacer siempre lo mismo, es hacer lo correcto según el contexto."</div>
+      <div class="regla-author">— Principio del sistema v2</div>
+    </div>
+    <div class="regla-stat"><div class="regla-stat-num c-t2">2</div><div class="regla-stat-label">semanas por turno</div></div>
+  </div>
+</div>
+
+<!-- T1 -->
+<div class="panel" id="panel-t1">
+  <div class="alert amber">
+    <div class="alert-icon">⚡</div>
+    <div>
+      <div class="alert-title">Semana de administración — no de conquista</div>
+      <div class="alert-body">El T1 te pide 4am dos días seguidos. La deuda de sueño es real — no es falta de voluntad. Cargá fuerte lunes y martes cuando el tanque está lleno. No peleés contra el cuerpo el jueves. El miércoles se sacrifica, el viernes se transiciona. Así funciona.</div>
+    </div>
+  </div>
+  <div class="slabel">Turno 1 — día a día</div>
+  <div class="tgrid">
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t1)">Lunes · T1</div>
+        <div class="dtitle">Día de mayor energía</div>
+        <div class="dtime">Venís del domingo recuperado · turno normal</div>
+        <div class="dinsight">Tu mejor día de la quincena. Gym o estudio profundo acá tienen el mayor retorno.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">4:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Levantada mínima</div><div class="tl-sub">Agua · sin celular · ya</div></div></div>
+        <div class="tl-row"><div class="tl-time">5:00–14:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Turno + traslados</div><div class="tl-sub">Transporte: podcast pasivo de alguna materia</div></div></div>
+        <div class="tl-row"><div class="tl-time">14:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Descanso</div><div class="tl-name">Comida + siesta intencional 20 min</div><div class="tl-sub">No por colapso — por decisión</div></div></div>
+        <div class="tl-row"><div class="tl-time">15:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--ligero)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-lig">Repaso</div><div class="tl-name">Anki + notas del sábado · 45 min</div><div class="tl-sub">Nada nuevo — solo consolida</div></div></div>
+        <div class="tl-row"><div class="tl-time">16:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Caminata 20 min</div><div class="tl-sub">Sin audífonos si podés — procesás el día</div></div></div>
+        <div class="tl-row"><div class="tl-time">21:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Cierre</div><div class="tl-name">Journaling 10 min · cama</div><div class="tl-sub">Mañana temprano — dormís ya</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t1)">Martes · T1</div>
+        <div class="dtitle">Segundo día sólido</div>
+        <div class="dtime">Energía buena todavía · mismo esquema que lunes</div>
+        <div class="dinsight">Aprovechá la tarde igual que el lunes. El miércoles ya sabés que se viene el golpe.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">4:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Levantada mínima</div><div class="tl-sub">Agua · intención del día</div></div></div>
+        <div class="tl-row"><div class="tl-time">5:00–14:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Turno + traslados</div><div class="tl-sub">Transporte: podcast o repaso mental</div></div></div>
+        <div class="tl-row"><div class="tl-time">14:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Descanso</div><div class="tl-name">Comida + siesta 20 min</div><div class="tl-sub">Recargás antes del bloque de tarde</div></div></div>
+        <div class="tl-row"><div class="tl-time">15:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--ligero)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-lig">Ligero</div><div class="tl-name">Anki + lectura libre · 45 min</div><div class="tl-sub">Mantener el hilo sin exigir demasiado</div></div></div>
+        <div class="tl-row"><div class="tl-time">21:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Cierre</div><div class="tl-name">Cama — mañana es el doble turno</div><div class="tl-sub">Llegás descansado al miércoles</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:#4a3010">Miércoles · T1</div>
+        <div class="dtitle">Día sacrificado</div>
+        <div class="dtime">Doble turno — día de cobertura</div>
+        <div class="dinsight crit">Sin expectativas académicas. Objetivo único: cubrirse bien y llegar vivo al jueves.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">4:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Levantada · agua · ya</div><div class="tl-sub">Sin complicar el proceso</div></div></div>
+        <div class="tl-row"><div class="tl-time">5:00–22:00+</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Doble turno + traslados</div><div class="tl-sub">Comé bien en los breaks · hidratación constante</div></div></div>
+        <div class="tl-row"><div class="tl-time">llegada</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Descanso</div><div class="tl-name">Dormir directo</div><div class="tl-sub">Sin culpa. Sin pendientes. El cuerpo manda.</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t1)">Jueves · T1</div>
+        <div class="dtitle">Día de recuperación</div>
+        <div class="dtime">Post-doble turno · solo mínimos</div>
+        <div class="dinsight">Querés solo dormir — eso es fisiológico, no flojera. Siesta intencional de 90 min vale más que cualquier bloque de estudio forzado.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">mañana</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Sueño</div><div class="tl-name">Dormir lo que el cuerpo pida</div><div class="tl-sub">Sin alarma si es posible</div></div></div>
+        <div class="tl-row"><div class="tl-time">tarde</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Mínimo</div><div class="tl-name">Agua · comida real · caminata corta</div><div class="tl-sub">Mantenimiento — nada más</div></div></div>
+        <div class="tl-row"><div class="tl-time">noche</div><div class="tl-line"><div class="tl-dot" style="background:var(--ligero)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-lig">Opcional</div><div class="tl-name">Anki 15 min si hay energía</div><div class="tl-sub">Si no hay, no pasa nada. El viernes retomás.</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t1)">Viernes · T1</div>
+        <div class="dtitle">Transición al sábado</div>
+        <div class="dtime">Energía media-baja · funcional</div>
+        <div class="dinsight">Preparás el terreno para las clases del día siguiente. Sin conquista — con inteligencia.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">4:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Levantada · agua</div><div class="tl-sub">Último madrugón de la semana</div></div></div>
+        <div class="tl-row"><div class="tl-time">5:00–14:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Turno normal</div><div class="tl-sub">Transporte: repaso mental ligero</div></div></div>
+        <div class="tl-row"><div class="tl-time">14:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Descanso</div><div class="tl-name">Comida + descanso real</div><div class="tl-sub">Sin deudas para el sábado</div></div></div>
+        <div class="tl-row"><div class="tl-time">16:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--ligero)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-lig">Prep</div><div class="tl-name">Repaso materias del sábado · 30 min</div><div class="tl-sub">Activá el contexto antes de las clases</div></div></div>
+        <div class="tl-row"><div class="tl-time">20:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Cierre</div><div class="tl-name">Cama temprano — mañana son clases</div><div class="tl-sub">8 hrs si podés. El sábado lo vale.</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:#2d4a2d">Día libre · T1</div>
+        <div class="dtitle">Ventana de alta productividad</div>
+        <div class="dtime">Lunes o martes si hay un día sin trabajar</div>
+        <div class="dinsight">Aquí entra el gym y el estudio profundo. El día más valioso de las semanas T1.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">6:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Morning stack completo</div><div class="tl-sub">Agua · 3 prioridades · sin celular</div></div></div>
+        <div class="tl-row"><div class="tl-time">7:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--gym)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-gym">Gym</div><div class="tl-name">Sesión completa · 60 min</div><div class="tl-sub">El único espacio disponible en semanas T1</div></div></div>
+        <div class="tl-row"><div class="tl-time">9:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--estudio)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-est">Estudio</div><div class="tl-name">Bloque profundo · 2 hrs</div><div class="tl-sub">Post-gym: cerebro activado = mejor retención</div></div></div>
+        <div class="tl-row"><div class="tl-time">11:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Break</div><div class="tl-name">Comida + descanso activo</div><div class="tl-sub">Sin pantallas de estudio</div></div></div>
+        <div class="tl-row"><div class="tl-time">13:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--estudio)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-est">Estudio</div><div class="tl-name">Segunda materia · 90 min</div><div class="tl-sub">Ejercicios o repaso de lo pendiente</div></div></div>
+        <div class="tl-row"><div class="tl-time">15:00+</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Personal</div><div class="tl-name">Tiempo libre real · sin culpa</div><div class="tl-sub">Lo hiciste bien hoy</div></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- T2 -->
+<div class="panel" id="panel-t2">
+  <div class="alert info">
+    <div class="alert-icon">🟢</div>
+    <div>
+      <div class="alert-title">Semanas fuertes — subí la intensidad en todo</div>
+      <div class="alert-body">El T2 respeta tu ciclo de sueño natural. Mañanas libres antes de trabajar, recuperación más rápida post-doble turno. Estas quincenas son donde subís el peso en el gym, entrás a las materias más exigentes y acumulás avance real. No las desperdicies siendo conservador.</div>
+    </div>
+  </div>
+  <div class="slabel">Turno 2 — día a día</div>
+  <div class="tgrid">
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t2)">Lunes y Martes · T2</div>
+        <div class="dtitle">Los mejores días del sistema</div>
+        <div class="dtime">Disponible desde 7am · trabajás de tarde</div>
+        <div class="dinsight">Mañana completa antes de trabajar. Gym + estudio profundo antes del mediodía. No hay excusa — el tiempo está.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">7:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Morning stack</div><div class="tl-sub">Agua · 3 prioridades · sin celular</div></div></div>
+        <div class="tl-row"><div class="tl-time">7:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--gym)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-gym">Gym</div><div class="tl-name">Sesión completa · 60 min</div><div class="tl-sub">Tu ventana de oro — usala antes de que el día avance</div></div></div>
+        <div class="tl-row"><div class="tl-time">9:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--estudio)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-est">Estudio</div><div class="tl-name">Bloque profundo · 2 hrs</div><div class="tl-sub">Post-gym: cerebro activado = mejor retención</div></div></div>
+        <div class="tl-row"><div class="tl-time">11:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Break</div><div class="tl-name">Comida + prep para el trabajo</div><div class="tl-sub">Sin estrés — llegás tranquilo</div></div></div>
+        <div class="tl-row"><div class="tl-time">13:00–22:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Turno + traslados</div><div class="tl-sub">Transporte: podcast · ya hiciste lo importante</div></div></div>
+        <div class="tl-row"><div class="tl-time">22:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Cierre</div><div class="tl-name">Hidratación y cama</div><div class="tl-sub">El día fue completo desde la mañana</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:#4a3010">Miércoles · T2</div>
+        <div class="dtitle">Doble turno — menor costo</div>
+        <div class="dtime">El cuerpo llega más descansado que en T1</div>
+        <div class="dinsight">El golpe existe pero no es tan profundo. El jueves te recuperás en un día — no en dos como en T1.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">mañana</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Morning stack rápido · agua · ya</div><div class="tl-sub">Sin complicar</div></div></div>
+        <div class="tl-row"><div class="tl-time">todo el día</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Doble turno + traslados</div><div class="tl-sub">Comé bien · hidratación constante</div></div></div>
+        <div class="tl-row"><div class="tl-time">llegada</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Descanso</div><div class="tl-name">Dormir sin culpa</div><div class="tl-sub">El sistema lo tenía previsto</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t2)">Jueves · T2</div>
+        <div class="dtitle">Post-doble · despertás 9am</div>
+        <div class="dtime">Perdés 2 hrs vs días normales · funcional desde 10am</div>
+        <div class="dinsight">No planifiques este día como si fuera lunes. Desde las 10am funciona bien — no pongas gym o estudio a las 7am porque no vas a estar.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">9:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Despertar</div><div class="tl-name">Levantada natural · sin alarma</div><div class="tl-sub">El cuerpo ya sabe cuánto necesita</div></div></div>
+        <div class="tl-row"><div class="tl-time">9:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Morning stack tardío · desayuno real</div><div class="tl-sub">Proteína y carbohidratos</div></div></div>
+        <div class="tl-row"><div class="tl-time">10:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--estudio)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-est">Estudio</div><div class="tl-name">Bloque moderado · 90 min</div><div class="tl-sub">Materia más llevadera · ejercicios o repaso</div></div></div>
+        <div class="tl-row"><div class="tl-time">12:30–22:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Turno + traslados</div><div class="tl-sub">Ya avanzaste antes de salir</div></div></div>
+        <div class="tl-row"><div class="tl-time">22:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Cierre</div><div class="tl-name">Cama · mañana volvés a 7am</div><div class="tl-sub">El viernes retomás ritmo normal</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t2)">Viernes · T2</div>
+        <div class="dtitle">Vuelta al ritmo · 7am</div>
+        <div class="dtime">Llegás al sábado en buenas condiciones</div>
+        <div class="dinsight">La recuperación del T2 es más rápida. Viernes ya sos funcional desde temprano — usalo para preparar el sábado.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">7:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Hábito</div><div class="tl-name">Morning stack · ritmo restaurado</div><div class="tl-sub">Agua · intención · sin celular</div></div></div>
+        <div class="tl-row"><div class="tl-time">7:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--gym)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-gym">Gym</div><div class="tl-name">Tercera sesión de la semana</div><div class="tl-sub">Si no fuiste el jueves · completa el bloque</div></div></div>
+        <div class="tl-row"><div class="tl-time">9:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--ligero)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-lig">Prep</div><div class="tl-name">Repaso materias del sábado · 45 min</div><div class="tl-sub">Activá el contexto antes de las clases</div></div></div>
+        <div class="tl-row"><div class="tl-time">11:00–22:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Último turno antes del sábado</div><div class="tl-sub">Transporte: podcast ligero</div></div></div>
+        <div class="tl-row"><div class="tl-time">22:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Cierre</div><div class="tl-name">Cama · mañana son clases</div><div class="tl-sub">Dormís bien — llegás en buenas condiciones</div></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- T3 -->
+<div class="panel" id="panel-t3">
+  <div class="alert warn">
+    <div class="alert-icon">⚠️</div>
+    <div>
+      <div class="alert-title">El escenario más exigente — una vez al mes</div>
+      <div class="alert-body">El T3 tiene una particularidad única: el viernes entrás de noche y el sábado salís directo a clases. Desvelo completo + 9 horas de escuela. La buena noticia es que cae solo una vez al mes. El protocolo existe para que ese día no sea un desperdicio total.</div>
+    </div>
+  </div>
+
+  <div class="slabel">Protocolo viernes noche → sábado clases</div>
+  <div class="proto">
+    <div class="proto-hdr">
+      <div class="proto-title">Protocolo T3 · Sábado post-desvelo</div>
+      <div class="proto-tag">1 vez al mes</div>
+    </div>
+    <div class="proto-steps">
+      <div class="pstep">
+        <div class="pstep-num">01</div>
+        <div class="pstep-time">Viernes 6–9pm · antes del turno</div>
+        <div class="pstep-title">La palanca más importante</div>
+        <div class="pstep-body">Cenar con proteína y carbohidratos complejos. Hidratarte desde antes. Sin deuda de sueño previa. Si llegás ya cansado al turno, el sábado es casi imposible.</div>
+      </div>
+      <div class="pstep">
+        <div class="pstep-num">02</div>
+        <div class="pstep-time">Al salir del turno · ventana 1–2 hrs</div>
+        <div class="pstep-title">Micronap · 20–25 min máximo</div>
+        <div class="pstep-body">No es tiempo de estudiar. Solo una siesta corta. Más de 30 min te mete en sueño profundo y salís peor. Con alarma en el transporte funciona.</div>
+      </div>
+      <div class="pstep">
+        <div class="pstep-num">03</div>
+        <div class="pstep-time">Al despertar de la siesta</div>
+        <div class="pstep-title">Cafeína — justo aquí</div>
+        <div class="pstep-body">No antes de la siesta — justo al salir. El combo siesta corta + café al despertar es lo más efectivo para funcionar sin haber dormido. No al revés.</div>
+      </div>
+      <div class="pstep">
+        <div class="pstep-num">04</div>
+        <div class="pstep-time">En clases · todo el sábado</div>
+        <div class="pstep-title">Modo captura, no comprensión</div>
+        <div class="pstep-body">No vas a procesar profundo — y está bien. Anotá todo, grabá si te lo permiten, hacé preguntas para mantenerte activo. El procesamiento lo hacés el domingo.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slabel">Turno 3 — resto de la semana</div>
+  <div class="tgrid">
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t3)">Lunes · T3</div>
+        <div class="dtitle">Post-turno nocturno</div>
+        <div class="dtime">Llegás ~7am tras trabajar toda la noche</div>
+        <div class="dinsight crit">Gym no. Estudio no. Dormir es la única prioridad — sin negociación.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">7:00–14:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Sueño</div><div class="tl-name">Dormir sin alarma</div><div class="tl-sub">El cuerpo sabe cuánto necesita</div></div></div>
+        <div class="tl-row"><div class="tl-time">14:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Mínimo</div><div class="tl-name">Agua · comida real</div><div class="tl-sub">Sin pantallas · sin pendientes</div></div></div>
+        <div class="tl-row"><div class="tl-time">tarde</div><div class="tl-line"><div class="tl-dot" style="background:var(--descanso)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-des">Personal</div><div class="tl-name">Tiempo libre total</div><div class="tl-sub">Serie, música, lo que recargue sin exigir</div></div></div>
+        <div class="tl-row"><div class="tl-time">21:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Cierre</div><div class="tl-name">Dormir temprano · resincronizás</div><div class="tl-sub">El martes ya podés ser funcional</div></div></div>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <div class="dcard-hdr">
+        <div class="dbadge" style="background:var(--t3)">Mar–Jue · T3</div>
+        <div class="dtitle">Días intermedios</div>
+        <div class="dtime">Ritmo invertido · funcional desde la tarde</div>
+        <div class="dinsight">Desde el martes ya podés meter Anki y caminatas. El gym va antes del turno nocturno — nunca después.</div>
+      </div>
+      <div class="tl">
+        <div class="tl-row"><div class="tl-time">tarde</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Levantada</div><div class="tl-name">Agua · comida · sin presión</div><div class="tl-sub">El ritmo está invertido — respetalo</div></div></div>
+        <div class="tl-row"><div class="tl-time">15:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--ligero)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-lig">Ligero</div><div class="tl-name">Anki · 15–20 min</div><div class="tl-sub">Mantener el hilo — nada nuevo ni complejo</div></div></div>
+        <div class="tl-row"><div class="tl-time">16:30</div><div class="tl-line"><div class="tl-dot" style="background:var(--gym)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-gym">Gym</div><div class="tl-name">Si aplica · 4:30–5:30pm</div><div class="tl-sub">Dejás 3 hrs entre gym y entrada al turno</div></div></div>
+        <div class="tl-row"><div class="tl-time">18:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--habito)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-hab">Prep</div><div class="tl-name">Comida antes del turno · hidratación</div><div class="tl-sub">Llegás bien alimentado al trabajo</div></div></div>
+        <div class="tl-row"><div class="tl-time">20:30–7:00</div><div class="tl-line"><div class="tl-dot" style="background:var(--trabajo)"></div><div class="tl-conn"></div></div><div><div class="tl-cat c-tra">Trabajo</div><div class="tl-name">Turno nocturno + traslados</div><div class="tl-sub">Transporte: podcast pasivo si hay energía</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GYM -->
+<div class="panel" id="panel-gym">
+  <div class="alert info">
+    <div class="alert-icon">📍</div>
+    <div>
+      <div class="alert-title">El gym se mueve con el turno — no tiene día fijo</div>
+      <div class="alert-body">Regla dura: nunca entrenes post-turno nocturno en T3. Lo demás se adapta. En T1 el gym va en días libres. En T2 va a las 7:30am antes de trabajar — la configuración más consistente. En T3 va antes del turno, 3 hrs de margen mínimo.</div>
+    </div>
+  </div>
+  <div class="slabel">Distribución por turno</div>
+  <div class="gmatrix">
+
+    <div class="gcard">
+      <div class="gcard-hdr" style="border-top:3px solid var(--t1)">
+        <div class="gcard-label c-t1">Turno 1</div>
+        <div class="gcard-title">Días libres de la quincena</div>
+        <div class="gcard-when">Si Lun o Mar son libres → gym ahí · 7am</div>
+      </div>
+      <div class="gcard-body">
+        <div class="gday"><div class="gday-name">Día A — Pecho · Hombro · Tríceps</div><div class="gday-item">Press banca barra o mancuernas</div><div class="gday-item">Press inclinado mancuernas</div><div class="gday-item">Press militar</div><div class="gday-item">Elevaciones laterales</div><div class="gday-item">Fondos o press cerrado</div><div class="gday-item">Extensión tríceps sobre cabeza</div></div>
+        <div class="gday"><div class="gday-name">Día B — Pierna · Abdomen</div><div class="gday-item">Sentadilla con barra</div><div class="gday-item">Peso muerto rumano</div><div class="gday-item">Zancadas con mancuernas</div><div class="gday-item">Elevación de talones</div><div class="gday-item">Elevaciones de piernas + Crunch + Plancha</div></div>
+        <div class="gcard-rule">En T1 si no lográs 3 sesiones, 2 está bien. Consistencia sobre frecuencia ideal.</div>
+      </div>
+    </div>
+
+    <div class="gcard">
+      <div class="gcard-hdr" style="border-top:3px solid var(--t2)">
+        <div class="gcard-label c-t2">Turno 2 — Semanas fuertes</div>
+        <div class="gcard-title">7:30am · Lun, Mar y Vie</div>
+        <div class="gcard-when">La configuración más consistente del sistema</div>
+      </div>
+      <div class="gcard-body">
+        <div class="gday"><div class="gday-name">Lunes — Pecho · Hombro · Tríceps</div><div class="gday-item">Press banca · controlá la bajada</div><div class="gday-item">Press inclinado mancuernas</div><div class="gday-item">Press militar</div><div class="gday-item">Elevaciones laterales</div><div class="gday-item">Fondos o press cerrado</div><div class="gday-item">Extensión tríceps sobre cabeza</div></div>
+        <div class="gday"><div class="gday-name">Martes — Pierna · Abdomen</div><div class="gday-item">Sentadilla · base total</div><div class="gday-item">Peso muerto rumano · no lo saltes</div><div class="gday-item">Zancadas · Elevación talones</div><div class="gday-item">Elevaciones piernas + Plancha</div></div>
+        <div class="gday"><div class="gday-name">Viernes — Espalda · Bíceps</div><div class="gday-item">Peso muerto convencional</div><div class="gday-item">Remo con barra</div><div class="gday-item">Remo mancuerna unilateral</div><div class="gday-item">Curl bíceps + Curl martillo</div></div>
+        <div class="gcard-rule">En semanas T2 subís el peso. La recuperación es más rápida — aprovechalo para progresar.</div>
+      </div>
+    </div>
+
+    <div class="gcard">
+      <div class="gcard-hdr" style="border-top:3px solid var(--t3)">
+        <div class="gcard-label c-t3">Turno 3</div>
+        <div class="gcard-title">4:30–5:30pm antes del turno</div>
+        <div class="gcard-when">Nunca post-turno nocturno — regla dura</div>
+      </div>
+      <div class="gcard-body">
+        <div class="gday"><div class="gday-name">Regla del T3</div><div class="gday-item">Post-turno nocturno = cero gym</div><div class="gday-item">Sin sueño = catabolismo · no crecés</div><div class="gday-item">3 hrs de margen entre gym y turno</div><div class="gday-item">Comé entre gym y trabajo</div></div>
+        <div class="gday"><div class="gday-name">Espalda · Bíceps</div><div class="gday-item">Peso muerto convencional</div><div class="gday-item">Remo con barra · Remo unilateral</div><div class="gday-item">Curl bíceps + Curl martillo</div></div>
+        <div class="gcard-rule">Si en T3 solo lográs 2 sesiones, está bien. El sistema no se cae — solo se adapta.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="slabel">Progresión universal</div>
+  <div class="pstrip">
+    <div class="pcell"><div class="pcell-label">Series</div><div class="pcell-val">3</div><div class="pcell-sub">por ejercicio</div></div>
+    <div class="pcell"><div class="pcell-label">Repeticiones</div><div class="pcell-val">12·11·10</div><div class="pcell-sub">peso ↑ cada serie</div></div>
+    <div class="pcell"><div class="pcell-label">Descanso</div><div class="pcell-val">60–90 seg</div><div class="pcell-sub">entre series</div></div>
+    <div class="pcell"><div class="pcell-label">Progresión</div><div class="pcell-val c-t2">T2 ↑</div><div class="pcell-sub">subís peso en semanas fuertes</div></div>
+  </div>
+</div>
+
+<!-- ESENCIALES -->
+<div class="panel" id="panel-esenciales">
+  <div class="alert amber">
+    <div class="alert-icon">🎯</div>
+    <div>
+      <div class="alert-title">Hábitos que sobreviven a cualquier turno</div>
+      <div class="alert-body">Con tres turnos distintos no podés tener 10 hábitos fijos. Estos funcionan a las 4am del T1 y a las 3pm del T3. Si solo hacés estos, el sistema no se cae.</div>
+    </div>
+  </div>
+  <div class="slabel">Los 6 hábitos que no se negocian</div>
+  <div class="egrid">
+    <div class="ecard"><span class="ecard-icon">💧</span><div class="ecard-title">Agua al despertar</div><div class="ecard-body">No importa el turno ni la hora — el primer acto siempre es agua. Activa el metabolismo y corta el modo de sueño. El vaso ya está en la mesa de noche.</div><div class="ecard-when">Sin excepción · los 3 turnos</div></div>
+    <div class="ecard"><span class="ecard-icon">📵</span><div class="ecard-title">10 min sin celular</div><div class="ecard-body">El celular al despertar te pone en modo reactivo. Sin él empezás en modo intencional. En T1 a las 4am también aplica — especialmente ahí.</div><div class="ecard-when">Al despertar · siempre</div></div>
+    <div class="ecard"><span class="ecard-icon">🃏</span><div class="ecard-title">Anki · 15 min</div><div class="ecard-body">La herramienta más inteligente para estudiar con poco tiempo. En el transporte, en el break del trabajo, cuando sea. 15 min diarios superan 3 hrs el día antes del examen.</div><div class="ecard-when">En el transporte o al llegar a casa</div></div>
+    <div class="ecard"><span class="ecard-icon">🚶</span><div class="ecard-title">Caminata · 20 min</div><div class="ecard-body">El mejor regulador de estrés que existe y cuesta cero. Post-trabajo o pre-turno nocturno. Sin audífonos si podés — el cerebro procesa en ese silencio.</div><div class="ecard-when">Post-trabajo o pre-turno T3</div></div>
+    <div class="ecard"><span class="ecard-icon">📓</span><div class="ecard-title">Journaling · 10 min</div><div class="ecard-body">Tres preguntas fijas: ¿Qué salió bien? ¿Qué haría diferente? ¿Qué aprendí? Depura el día para que no se acumule. Antes de dormir.</div><div class="ecard-when">Antes de dormir · 3 preguntas</div></div>
+    <div class="ecard"><span class="ecard-icon">📅</span><div class="ecard-title">Set-up dominical · 20 min</div><div class="ecard-body">El domingo sabés qué turno viene. Con eso planificás cuándo va el gym, cuándo el estudio y cuándo solo mínimos. 20 min eliminan 5 días de improvisación.</div><div class="ecard-when">Domingo tarde · siempre</div></div>
+  </div>
+
+  <div class="slabel">La regla que no se negocia</div>
+  <div class="regla">
+    <div>
+      <div class="regla-text">"Nunca faltes dos días seguidos. Un día perdido no rompe el sistema — dos seguidos empiezan uno nuevo en la dirección equivocada."</div>
+      <div class="regla-author">— Regla de consistencia del sistema</div>
+    </div>
+    <div class="regla-stat"><div class="regla-stat-num" style="color:var(--t1)">1</div><div class="regla-stat-label">día max perdido</div></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+function show(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
